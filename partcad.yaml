@@ -1,0 +1,88 @@
+# PartCAD package: SICK's catalogue, as parts.
+#
+# Published as //pub/svc/commerce/sick. Its external dependency 'products' is
+# SICK's products that have a 3D model, by SICK's own categories, served by the
+# plugin 'sick': an enrich of //pub/svc/commerce/sap's 'sap_commerce', a
+# catalogue of any site built on SAP Commerce, with sick.com's parameters. The
+# tree of SICK's categories and the products in each is catalogs/sick.json,
+# which tools/sick_index.py writes, and which the plugin reads at the URL it is
+# published at: an enrich's plugin runs in the package that declares the
+# plugin, where a file of this one is not there to read. See the README.
+name: //pub/svc/commerce/sick
+
+desc: |
+  SICK: its sensors, safety systems and automation products as PartCAD parts,
+  by SICK's own categories - a part per type code, built from SICK's own STEP
+  model of it, and ordered by SICK's part number.
+url: https://www.sick.com/
+
+# The first PartCAD that //pub/svc/commerce/sap, whose plugin this enriches,
+# asks for.
+partcad: ">=0.10.97"
+
+# A product is bought, not made: its part names SICK and the part number to
+# order it by, and its geometry is SICK's model.
+manufacturable: false
+
+docs:
+  intro: |
+    `products` is SICK's catalogue at sick.com: its current products that
+    have a CAD download, by SICK's own categories - `detection-sensors`,
+    `safety`, `motion-control-sensors`, `lidar-and-radar-sensors` and seven
+    more, down to the product family
+    (`detection-sensors/photoelectric-sensors/w12`), each product in its
+    family only. A part is a product's type code (`WL12-3P2431`), built from
+    SICK's STEP model of it (or its IGES model where it has no STEP one), with
+    `vendor: sick` and SICK's part number as its `sku`. Listing a category
+    and searching ask sick.com nothing; naming a product asks its search for
+    the product's files, which download without a sign-in.
+  usage: |
+    ```shell
+    pc list packages //pub/svc/commerce/sick/products
+    pc list parts //pub/svc/commerce/sick/products/detection-sensors/photoelectric-sensors/w12
+    pc search parts -P //pub/svc/commerce/sick/products -k WL12-3P2431
+    pc info //pub/svc/commerce/sick/products:WL12-3P2431
+    ```
+
+dependencies:
+  # The public index, when this package is the root - checked out on its own.
+  # Imported from anywhere else, //pub is the importer's.
+  pub:
+    onlyInRoot: true
+    type: git
+    url: https://github.com/partcad/partcad-index.git
+  products:
+    type: external
+    plugin: :sick
+    desc: SICK's products, by SICK's own categories, each built from its own STEP model.
+
+repositories:
+  # sick.com is built on SAP Commerce, whose OCC API answers a product by its
+  # code; its catalogue and downloads are a FactFinder search, which its pages
+  # ask in the browser. A product's CAD files are one download record of that
+  # search, named '<type code> | <part number>', listing its files - STEP,
+  # IGES and more - on sick.com.
+  sick:
+    type: enrich
+    source: //pub/svc/commerce/sap:sap_commerce
+    desc: Serves SICK's products from sick.com, by SICK's categories, as a part per type code built from its STEP model.
+    with:
+      api: https://www.sick.com/occ/v2/us
+      name: sick
+      title: SICK
+      storefront: https://www.sick.com/us/en
+      vendor: sick
+      index: https://raw.githubusercontent.com/partcad/svc-commerce-sick/main/catalogs/sick.json
+      modelSearch: https://www.sick.com/api/fact-finder/search/enUS-sick
+      modelSyntax: plain
+      modelFirstPage: 1
+      modelQuery: "query:{query} page:{page} hitsPerPage:24 filter:DefType:Download filter:DefCategoryPath:Support/Downloads/CAD"
+      modelPageSize: 24
+      modelResults: hits
+      modelPages: paging.pageCount
+      modelName: masterValues.DefName
+      modelCode: "^(?P<code>[^ |]+) [|] (?P<sku>[0-9]+)$"
+      modelFiles: masterValues.DownloadJson
+      modelUrl: DefUrl
+      modelFormat: Format
+      modelFormats: step:STEP iges:IGS
