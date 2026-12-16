@@ -23,6 +23,10 @@ that search once, here, and kept in the package:
 - which of them have a CAD download (``Support/Downloads/CAD``, whose record
   for a product is ``cad<page>``): a variant without one is left out.
 
+The products whose model PartCAD would not take as a part - the index's
+``refused`` object, which //pub/svc/commerce/sap's ``tools/check_parts.py``
+adds to by building them - are kept as they were.
+
 A page of the search is a thousand records, and sick.com is asked a page every
 four seconds, as its robots.txt asks; what each page held is kept in the work
 directory, so a run that stops starts again where it stopped. It is a few
@@ -169,21 +173,42 @@ def build(variants, with_cad):
 
 
 def write(index, path):
-    """One line per package and per part, so that a rebuilt index is a diff to read."""
+    """Write the index as //pub/svc/commerce/sap's 'sap_commerce.write_index' does - and as its
+    tools/check_parts.py rewrites it: a line per field and per entry, so that a rebuilt index is a diff to read."""
+    keys = sorted(index)
     with open(path, "w", encoding="utf-8") as f:
         f.write("{\n")
-        for key in ("format", "api", "built"):
-            f.write(" %s: %s,\n" % (json.dumps(key), json.dumps(index[key])))
-        for key in ("packages", "parts"):
+        for n, key in enumerate(keys):
+            value, end = index[key], "," if n < len(keys) - 1 else ""
+            if not isinstance(value, dict) or not value:
+                f.write(" %s: %s%s\n" % (json.dumps(key), json.dumps(value, sort_keys=True, ensure_ascii=False), end))
+                continue
             f.write(" %s: {\n" % json.dumps(key))
-            items = sorted(index[key].items(), key=lambda item: item[0] if key == "packages" else natural(item[0]))
-            for n, (name, value) in enumerate(items):
-                comma = "," if n < len(items) - 1 else ""
+            entries = sorted(value.items(), key=lambda item: natural(item[0]))
+            for m, (name, entry) in enumerate(entries):
                 f.write(
-                    "  %s: %s%s\n" % (json.dumps(name), json.dumps(value, sort_keys=True, ensure_ascii=False), comma)
+                    "  %s: %s%s\n"
+                    % (
+                        json.dumps(name, ensure_ascii=False),
+                        json.dumps(entry, sort_keys=True, ensure_ascii=False),
+                        "," if m < len(entries) - 1 else "",
+                    )
                 )
-            f.write(" },\n")
-        f.write(' "products": {}\n}\n')
+            f.write(" }%s\n" % end)
+        f.write("}\n")
+
+
+def refused(path):
+    """The 'refused' object of the index at 'path': the products whose model PartCAD would not take as a part.
+
+    Found by building them (//pub/svc/commerce/sap's tools/check_parts.py), not by this
+    script, so a rebuilt index keeps it.
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f).get("refused") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
 
 
 def main(argv):
@@ -203,7 +228,12 @@ def main(argv):
         args.work,
         "variants",
     )
-    write(build(variants, with_cad), os.path.abspath(OUT))
+    index = build(variants, with_cad)
+    kept = refused(os.path.abspath(OUT))
+    if kept:
+        index["refused"] = kept
+        print("%d refused products kept" % len(kept), file=sys.stderr)
+    write(index, os.path.abspath(OUT))
     print(
         "Commit and push catalogs/sick.json, then point 'index' in partcad.yaml at that commit.",
         file=sys.stderr,

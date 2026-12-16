@@ -252,6 +252,36 @@ def test_search_is_answered_from_the_index(ask, site, parameters):
     assert site.requested == [parameters["index"]]
 
 
+REFUSED = {
+    "WL12-3N2431": {
+        "reason": "its model is 2 solids, and a part is one",
+        "checked": "2026-12-16",
+        "part": "//pub/svc/commerce/sick/products/detection-sensors/photoelectric-sensors/w12:WL12-3N2431",
+    }
+}
+
+
+def test_a_product_whose_model_is_no_part_is_left_out(ask, monkeypatch):
+    monkeypatch.setitem(INDEX, "refused", REFUSED)
+    assert list(ask("objects/part", W12)) == ["WL12-3P2431", "WL12-3P2431T01"]
+    assert ask("meta", W12)["desc"] == "SICK's 'W12': 2 products with 3D models."
+    assert ask("objects/part/WL12-3N2431") is None
+    assert "SICK WL12-3N2431 is left out of the catalogue: its model is 2 solids, and a part is one" in (
+        pm.refusal()["message"]
+    )
+
+
+def test_rebuilding_the_index_keeps_what_was_refused(tmp_path):
+    tool = runpy.run_path(str(PACKAGE / "tools" / "sick_index.py"), run_name="sick_index")
+    path = tmp_path / "sick.json"
+    tool["write"](dict(INDEX, refused=REFUSED), str(path))
+    assert json.loads(path.read_text(encoding="utf-8")) == dict(INDEX, refused=REFUSED)
+    assert tool["refused"](str(path)) == REFUSED
+    assert tool["refused"](str(tmp_path / "none.json")) == {}
+    # A line per entry, as every index is written.
+    assert '  "WL12-3N2431": {"checked": "2026-12-16", ' in path.read_text(encoding="utf-8")
+
+
 def test_sick_is_for_everybody(ask):
     for country in ("US", "JP", ""):
         assert ask("deps", country=country) == ["detection-sensors", "safety"]
@@ -286,6 +316,10 @@ def test_the_index_kept_in_the_package_is_whole():
             assert (path + "/" + child if path else child) in packages
         assert entry["parts"] or entry["children"], path
     assert all(part["page"].startswith("/p/p") for part in parts.values())
+    # What is refused says why, when it was found, and which part was built.
+    for code, entry in (index.get("refused") or {}).items():
+        assert code in parts and entry["reason"] and re.fullmatch(r"\d{4}-\d\d-\d\d", entry["checked"])
+        assert entry["part"].startswith("//pub/svc/commerce/sick/products") and entry["part"].endswith(":" + code)
 
 
 def test_the_declaration_names_the_tree_this_checkout_keeps(parameters):

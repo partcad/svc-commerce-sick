@@ -81,6 +81,26 @@ Commit what it writes, push it, and then point `index` in `partcad.yaml` at
 that commit (a test holds the two together): the catalogue serves it from the
 revision that names it.
 
+## Products whose model is no part
+
+A product whose 3D model PartCAD would not take as a part - two solids or
+more, or faces that belong to no solid - is left out: it is in no listing and
+no search, and naming it is refused with the reason. Which, and why, is the
+`refused` object of `catalogs/sick.json`, each entry with the day it was found
+and the part that was built. Writing the tree again keeps it. It is added to by
+building products with PartCAD, with //pub/svc/commerce/sap's
+`tools/check_parts.py`, from a checkout of partcad-index that points this
+package at this checkout:
+
+```shell
+python3 ../svc-commerce-sap/tools/check_parts.py --root ../partcad-index --into catalogs/sick.json \
+    --index catalogs/sick.json --package //pub/svc/commerce/sick/products --sample 100
+```
+
+Then commit, push and point `index` at the commit, as for a new tree. A
+refused product is not served, so to check one again take it out of the list
+first; take it out for good once SICK's model is one solid.
+
 ## Development
 
 The tests run `sap_commerce.py` the way PartCAD runs it as `sick`, against a
