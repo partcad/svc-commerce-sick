@@ -282,10 +282,11 @@ def test_a_product_whose_model_is_no_part_is_left_out(ask, monkeypatch):
 def test_rebuilding_the_index_keeps_what_was_refused(tmp_path):
     tool = runpy.run_path(str(PACKAGE / "tools" / "sick_index.py"), run_name="sick_index")
     path = tmp_path / "sick.json"
-    tool["write"](dict(INDEX, refused=REFUSED), str(path))
-    assert json.loads(path.read_text(encoding="utf-8")) == dict(INDEX, refused=REFUSED)
-    assert tool["refused"](str(path)) == REFUSED
-    assert tool["refused"](str(tmp_path / "none.json")) == {}
+    assemblies = {"WL12-3P2431": {"checked": "2026-12-16", "components": 4, "part": REFUSED["WL12-3N2431"]["part"]}}
+    tool["write"](dict(INDEX, refused=REFUSED, assemblies=assemblies), str(path))
+    assert json.loads(path.read_text(encoding="utf-8")) == dict(INDEX, refused=REFUSED, assemblies=assemblies)
+    assert tool["judged"](str(path)) == {"refused": REFUSED, "assemblies": assemblies}
+    assert tool["judged"](str(tmp_path / "none.json")) == {}
     # A line per entry, as every index is written.
     assert '  "WL12-3N2431": {"checked": "2026-12-16", ' in path.read_text(encoding="utf-8")
 

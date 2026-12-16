@@ -81,16 +81,27 @@ Commit what it writes, push it, and then point `index` in `partcad.yaml` at
 that commit (a test holds the two together): the catalogue serves it from the
 revision that names it.
 
-## Products whose model is no part
+## Products whose model is no part, and assemblies
 
-A product whose 3D model PartCAD would not take as a part - two solids or
-more, or faces that belong to no solid - is left out: it is in no listing and
-no search, and naming it is refused with the reason. Which, and why, is the
-`refused` object of `catalogs/sick.json`, each entry with the day it was found
-and the part that was built. Writing the tree again keeps it. It is added to by
-building products with PartCAD, with //pub/svc/commerce/sap's
-`tools/check_parts.py`, from a checkout of partcad-index that points this
-package at this checkout:
+Many of SICK's models are several bodies - a sensor and its bracket, an
+encoder's housing, shaft and connector - and a part is one solid. A product
+whose model reads as an assembly of parts that are each one solid is served as
+an **assembly**: its STEP file read as a `step` assembly with `bodies: parts`
+(a part per component, and per body of a component drawn as several), named,
+listed and found as an assembly, and bought as one product by its code. Which
+ones is the `assemblies` object of `catalogs/sick.json`, each entry with the day
+it was found, how many parts it is, and the name it was checked under. Naming
+one as a part is refused, and says to name it as an assembly. Reading a
+product's bodies as parts takes a PartCAD that knows `bodies:`.
+
+A product whose 3D model PartCAD would not take either way - faces that belong
+to no solid, a solid OCCT finds invalid, whether as one part or as a part of
+the assembly - is left out: it is in no listing and no search, and naming it is
+refused with the reason. Which, and why, is the `refused` object of
+`catalogs/sick.json`, each entry with the day it was found and the part that
+was built. Writing the tree again keeps both. They are added to by building
+products with PartCAD, with //pub/svc/commerce/sap's `tools/check_parts.py`,
+from a checkout of partcad-index that points this package at this checkout:
 
 ```shell
 python3 ../svc-commerce-sap/tools/check_parts.py --root ../partcad-index --into catalogs/sick.json \
@@ -98,8 +109,9 @@ python3 ../svc-commerce-sap/tools/check_parts.py --root ../partcad-index --into 
 ```
 
 Then commit, push and point `index` at the commit, as for a new tree. A
-refused product is not served, so to check one again take it out of the list
-first; take it out for good once SICK's model is one solid.
+refused product, or an assembly, is not served as a part, so to check one again
+take it out of its list first; take it out for good once SICK's model is one
+solid.
 
 ## Development
 

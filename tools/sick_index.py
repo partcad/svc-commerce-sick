@@ -23,9 +23,11 @@ that search once, here, and kept in the package:
 - which of them have a CAD download (``Support/Downloads/CAD``, whose record
   for a product is ``cad<page>``): a variant without one is left out.
 
-The products whose model PartCAD would not take as a part - the index's
-``refused`` object, which //pub/svc/commerce/sap's ``tools/check_parts.py``
-adds to by building them - are kept as they were.
+What was found of SICK's models by building them - the index's ``refused``
+object, the products whose model PartCAD would not take as a part, and its
+``assemblies``, the ones whose model is several bodies, each one solid, served
+as assemblies - is //pub/svc/commerce/sap's ``tools/check_parts.py``'s to add
+to, and is kept as it was.
 
 A page of the search is a thousand records, and sick.com is asked a page every
 four seconds, as its robots.txt asks; what each page held is kept in the work
@@ -198,17 +200,20 @@ def write(index, path):
         f.write("}\n")
 
 
-def refused(path):
-    """The 'refused' object of the index at 'path': the products whose model PartCAD would not take as a part.
+def judged(path):
+    """The 'refused' and 'assemblies' objects of the index at 'path': what was found of SICK's models by building them.
 
-    Found by building them (//pub/svc/commerce/sap's tools/check_parts.py), not by this
-    script, so a rebuilt index keeps it.
+    Found by //pub/svc/commerce/sap's tools/check_parts.py, not by this
+    script, so a rebuilt index keeps both.
     """
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f).get("refused") or {}
-    except (OSError, ValueError, AttributeError):
+            index = json.load(f)
+    except (OSError, ValueError):
         return {}
+    if not isinstance(index, dict):
+        return {}
+    return {key: index[key] for key in ("refused", "assemblies") if index.get(key)}
 
 
 def main(argv):
@@ -229,10 +234,9 @@ def main(argv):
         "variants",
     )
     index = build(variants, with_cad)
-    kept = refused(os.path.abspath(OUT))
-    if kept:
-        index["refused"] = kept
-        print("%d refused products kept" % len(kept), file=sys.stderr)
+    for key, entries in judged(os.path.abspath(OUT)).items():
+        index[key] = entries
+        print("%d %s kept" % (len(entries), "refused products" if key == "refused" else "assemblies"), file=sys.stderr)
     write(index, os.path.abspath(OUT))
     print(
         "Commit and push catalogs/sick.json, then point 'index' in partcad.yaml at that commit.",
