@@ -6,8 +6,9 @@
 # catalogue of any site built on SAP Commerce, with sick.com's parameters. The
 # tree of SICK's categories and the products in each is catalogs/sick.json,
 # which tools/sick_index.py writes, and which the plugin reads at the URL it is
-# published at: an enrich's plugin runs in the package that declares the
-# plugin, where a file of this one is not there to read. See the README.
+# published at, by the commit that holds it: an enrich's plugin runs in the
+# package that declares the plugin, where a file of this one is not there to
+# read. See the README.
 name: //pub/svc/commerce/sick
 
 desc: |
@@ -72,7 +73,9 @@ repositories:
       title: SICK
       storefront: https://www.sick.com/us/en
       vendor: sick
-      index: https://raw.githubusercontent.com/partcad/svc-commerce-sick/main/catalogs/sick.json
+      # The tree, by the commit that holds it: a new tree is a new
+      # declaration, which is what has PartCAD answer this catalogue afresh.
+      index: https://raw.githubusercontent.com/partcad/svc-commerce-sick/b251d8ad72fb0d2699f47ab9cd05c0cf2ef1289f/catalogs/sick.json
       modelSearch: https://www.sick.com/api/fact-finder/search/enUS-sick
       modelSyntax: plain
       modelFirstPage: 1

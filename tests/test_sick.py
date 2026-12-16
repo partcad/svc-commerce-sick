@@ -17,7 +17,9 @@ import base64
 import json
 import os
 import pathlib
+import re
 import runpy
+import subprocess
 import urllib.parse
 
 import plugin_models as pm
@@ -176,8 +178,12 @@ def ask(site, parameters, sap_commerce):
 
 
 def test_the_declaration(parameters):
-    # The index this package publishes, at the URL its repository serves it at.
-    assert parameters["index"] == "https://raw.githubusercontent.com/partcad/svc-commerce-sick/main/catalogs/sick.json"
+    # The index this package publishes, at the URL its repository serves it at,
+    # by the commit that holds it.
+    assert re.match(
+        r"^https://raw[.]githubusercontent[.]com/partcad/svc-commerce-sick/[0-9a-f]{40}/catalogs/sick[.]json$",
+        parameters["index"],
+    )
     assert parameters["modelSyntax"] == "plain" and parameters["modelFirstPage"] == 1
     assert parameters["modelCode"] == "^(?P<code>[^ |]+) [|] (?P<sku>[0-9]+)$"
     # SICK sells everywhere.
@@ -280,3 +286,15 @@ def test_the_index_kept_in_the_package_is_whole():
             assert (path + "/" + child if path else child) in packages
         assert entry["parts"] or entry["children"], path
     assert all(part["page"].startswith("/p/p") for part in parts.values())
+
+
+def test_the_declaration_names_the_tree_this_checkout_keeps(parameters):
+    """A tree written again and committed is named by its commit, or PartCAD goes on serving the one before."""
+    commit = parameters["index"].split("/")[5]
+    try:
+        named = subprocess.run(
+            ["git", "show", "%s:catalogs/sick.json" % commit], cwd=PACKAGE, capture_output=True, check=True
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("this checkout does not have commit %s" % commit)
+    assert named == (PACKAGE / "catalogs" / "sick.json").read_bytes(), "point 'index' at the commit of the new tree"

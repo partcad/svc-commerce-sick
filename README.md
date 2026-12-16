@@ -54,8 +54,11 @@ site-specific thing a parameter - enriched here, as `sick`, with sick.com's:
 
 The tree of categories and the products in each is `catalogs/sick.json`.
 `sap_commerce` runs in its own package, where a file of this one is not there
-to read, so `sick` names the tree by the URL GitHub serves it at, on `main`;
-the plugin fetches it and keeps it for a day.
+to read, so `sick` names the tree by the URL GitHub serves it at - at the
+commit that holds it, so that the package at any revision names exactly the
+tree it was published with, and a new tree is a new declaration, which is what
+has PartCAD answer the catalogue afresh rather than from what it kept. The
+plugin fetches it and keeps it for a day.
 
 ## Writing the tree again
 
@@ -72,8 +75,11 @@ SICK files it under. Of 56,720 current variants, 37,189 have a CAD download and
 one. sick.com is asked a page of a thousand records every four seconds, as its
 robots.txt asks; what each page held is kept in `.sick-index/`, so a run that
 stops starts again where it stopped. It is a few gigabytes over the wire - the
-search answers each record whole - and some forty minutes. Commit what it
-writes, and the catalogue serves it from then on.
+search answers each record whole - and some forty minutes.
+
+Commit what it writes, push it, and then point `index` in `partcad.yaml` at
+that commit (a test holds the two together): the catalogue serves it from the
+revision that names it.
 
 ## Development
 

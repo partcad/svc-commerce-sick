@@ -204,6 +204,10 @@ def main(argv):
         "variants",
     )
     write(build(variants, with_cad), os.path.abspath(OUT))
+    print(
+        "Commit and push catalogs/sick.json, then point 'index' in partcad.yaml at that commit.",
+        file=sys.stderr,
+    )
     return 0
 
 
