@@ -29,8 +29,8 @@ PACKAGE = pathlib.Path(__file__).resolve().parent.parent
 SEARCH = "https://www.sick.com/api/fact-finder/search/enUS-sick"
 
 
-def cad(code, sku, folder, formats=("STEP", "IGS", "DXF", "PDF", "SLDPRT")):
-    """A CAD download record, as sick.com's search answers it."""
+def cad(code, sku, folder, formats=("STEP", "IGS", "DXF", "PDF", "SLDPRT"), named=None):
+    """A CAD download record, as sick.com's search answers it: named '<type code> | <part number>', mostly."""
     files = [
         {
             "DefUrl": "/media/EDB_CAD-Daten/%s/%s.%s" % (urllib.parse.quote(folder), urllib.parse.quote(folder), fmt),
@@ -43,7 +43,7 @@ def cad(code, sku, folder, formats=("STEP", "IGS", "DXF", "PDF", "SLDPRT")):
     return {
         "id": "cadp%s" % sku,
         "masterValues": {
-            "DefName": "%s | %s" % (code, sku),
+            "DefName": named or "%s | %s" % (code, sku),
             "DefType": "Download",
             "CategoryCode": ["g568281", "g569791", "g569837"],
             "DownloadJson": json.dumps(files),
@@ -68,6 +68,8 @@ RECORDS = [
     cad("WL12-3N2431", "1041440", "WL12-3#2##1-S442217"),
     cad("WL12-3P2431T01", "1041439", "WL12-3#2##1###-S241709"),
     cad("FLX3-CPUN100", "1085359", "FLX3-CPUN", formats=("IGS", "PDF")),
+    # Some are named by the type code alone (the DBS60 encoders).
+    cad("DBS60E-B2CJ00100", "1131190", "DBS60E-B2#J0####", formats=("STEP", "DXF"), named="DBS60E-B2CJ00100"),
 ]
 
 # The tree tools/sick_index.py writes: each product in the category SICK files it under.
@@ -185,7 +187,7 @@ def test_the_declaration(parameters):
         parameters["index"],
     )
     assert parameters["modelSyntax"] == "plain" and parameters["modelFirstPage"] == 1
-    assert parameters["modelCode"] == "^(?P<code>[^ |]+) [|] (?P<sku>[0-9]+)$"
+    assert parameters["modelCode"] == "^(?P<code>[^ |]+)(?: [|] (?P<sku>[0-9]+))?$"
     # SICK sells everywhere.
     assert parameters["countries"] == ""
 
@@ -238,6 +240,12 @@ def test_a_product_the_index_does_not_have(ask, site):
     site.records.append(cad("WTB12-3P2411", "1041700", "WTB12-3"))
     found = ask("objects/part/WTB12-3P2411")
     assert found["sku"] == "1041700" and found["type"] == "step"
+
+
+def test_a_product_whose_model_is_named_by_its_type_code_alone(ask):
+    dbs = ask("objects/part/DBS60E-B2CJ00100")
+    assert dbs["type"] == "step" and dbs["sku"] == "DBS60E-B2CJ00100"
+    assert dbs["path"].startswith("DBS60E-B2CJ00100/") and dbs["path"].endswith(".STEP")
 
 
 def test_no_such_product(ask):

@@ -84,7 +84,7 @@ repositories:
       modelResults: hits
       modelPages: paging.pageCount
       modelName: masterValues.DefName
-      modelCode: "^(?P<code>[^ |]+) [|] (?P<sku>[0-9]+)$"
+      modelCode: "^(?P<code>[^ |]+)(?: [|] (?P<sku>[0-9]+))?$"
       modelFiles: masterValues.DownloadJson
       modelUrl: DefUrl
       modelFormat: Format
