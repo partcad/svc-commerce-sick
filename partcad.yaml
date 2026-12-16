@@ -75,7 +75,7 @@ repositories:
       vendor: sick
       # The tree, by the commit that holds it: a new tree is a new
       # declaration, which is what has PartCAD answer this catalogue afresh.
-      index: https://raw.githubusercontent.com/partcad/svc-commerce-sick/b251d8ad72fb0d2699f47ab9cd05c0cf2ef1289f/catalogs/sick.json
+      index: https://raw.githubusercontent.com/partcad/svc-commerce-sick/eb6c4cf389734cae90d18d62416008bbac40b1d9/catalogs/sick.json
       modelSearch: https://www.sick.com/api/fact-finder/search/enUS-sick
       modelSyntax: plain
       modelFirstPage: 1
