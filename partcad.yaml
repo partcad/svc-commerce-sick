@@ -18,8 +18,10 @@ desc: |
 url: https://www.sick.com/
 
 # The first PartCAD that //pub/svc/commerce/sap, whose plugin this enriches,
-# asks for.
-partcad: ">=0.10.97"
+# asks for: the first that reads a product's model of several bodies as the
+# 'step' assembly this catalogue serves it as, a part per component and per
+# body, each component of several bodies a part as well.
+partcad: ">=0.10.125"
 
 # A product is bought, not made: its part names SICK and the part number to
 # order it by, and its geometry is SICK's model.
