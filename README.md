@@ -84,15 +84,16 @@ revision that names it.
 ## Products whose model is no part, and assemblies
 
 Many of SICK's models are several bodies - a sensor and its bracket, an
-encoder's housing, shaft and connector - and a part is one solid. A product
-whose model reads as an assembly of parts that are each one solid is served as
-an **assembly**: its STEP file read as a `step` assembly with `bodies: parts`
-(a part per component, and per body of a component drawn as several), named,
+encoder's housing, shaft and connector - and a part is usually one solid. A
+product whose model reads as an assembly of parts that are each one solid is
+served as an **assembly**: its STEP file read as a `step` assembly (a part per
+component, and per body of a component drawn as several), named,
 listed and found as an assembly, and bought as one product by its code. Which
 ones is the `assemblies` object of `catalogs/sick.json`, each entry with the day
 it was found, how many parts it is, and the name it was checked under. Naming
-one as a part is refused, and says to name it as an assembly. Reading a
-product's bodies as parts takes a PartCAD that knows `bodies:`.
+one as a part is refused, and says to name it as an assembly; each component
+of it drawn as several bodies is a part as well, whole, by the name of its link.
+Reading a product's bodies as parts takes PartCAD 0.10.125 or later.
 
 A product whose 3D model PartCAD would not take either way - faces that belong
 to no solid, a solid OCCT finds invalid, whether as one part or as a part of
